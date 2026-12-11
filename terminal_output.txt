@@ -1,0 +1,142 @@
+
+========== STEP 0: RUN INFO ==========
+Student / team : Dhruv Tomar (29)
+Document       : library_handbook_scanned.pdf
+Python version : 3.11.15
+Libraries      : pymupdf==2.2, pytesseract==0.3.13, sentence-transformers==6.3.0, chromadb==1.5.9, rank-bm25==0.2.2
+OCR engine     : Tesseract 5.5.5
+LLM used       : none (best matching sentences from the retrieved chunks are returned as the answer)
+Run started    : 2026-12-11 15:59:38
+
+========== STEP 1: LOAD & EXTRACT (IMAGE TO TEXT) ==========
+File: library_handbook_scanned.pdf
+Pages loaded: 4
+Page | Text layer chars | Images | OCR chars | Method                  
+1    | 0                | 1      | 1331      | OCR (Tesseract, 300 dpi)
+2    | 0                | 1      | 1375      | OCR (Tesseract, 300 dpi)
+3    | 0                | 1      | 1112      | OCR (Tesseract, 300 dpi)
+4    | 0                | 1      | 1149      | OCR (Tesseract, 300 dpi)
+Total characters: 4967
+
+========== STEP 2: CLEAN ==========
+Characters before cleaning: 4967
+Characters after cleaning : 4297
+Method                    | Count
+Whitespace Removal        | 44   
+Header and Footer Removal | 8    
+Page Number Removal       | 4    
+Duplicate Text Removal    | 1    
+Text Normalization        | 2    
+--- Sample BEFORE (page 1, first 300 characters) ---
+NORTHFIELD INSTITUTE OF TECHNOLOGY | Library and Lab Handbook 2026-27
+
+Section 1: Library Timings and Membership
+
+The central library is open from 8:00 am to 10:00 pm on weekdays and
+from 10:00 am to 6:00 pm on Saturdays. It stays closed on Sundays and on
+gazetted holidays.
+
+During the end-semester 
+--- Sample AFTER (page 1, first 300 characters) ---
+Section 1: Library Timings and Membership
+
+The central library is open from 8:00 am to 10:00 pm on weekdays and from 10:00 am to 6:00 pm on Saturdays. It stays closed on Sundays and on gazetted holidays.
+
+During the end-semester examinations, the reading hall stays open 24 hours a day, from the firs
+
+========== STEP 3: CHUNK (SEMANTIC) ==========
+Method: Semantic Chunking (split where similarity between neighbouring sentences drops)
+Parameters: model=all-MiniLM-L6-v2, similarity_threshold=0.3, min_chars=120, max_chars=700, never across pages
+Number of chunks: 16
+Chunk length (characters): min 122 | avg 266 | max 685
+--- Sample chunk 1 ---
+id: p1_c00 | metadata: page 1
+Section 1: Library Timings and Membership The central library is open from 8:00 am to 10:00 pm on weekdays and from 10:00 am to 6:00 pm on Saturdays. It stays closed on Sundays and on gazetted holidays. During the end-semester examinations, the reading hall stays open 24 hours a day, from the first exam day to the last exam day. Only students with a valid library card are allowed in after 10:00 pm. Every student is issued a library card at the time of admission. The card is valid for the full length of the programme and must be shown at the entry gate every time.
+--- Sample chunk 2 ---
+id: p1_c01 | metadata: page 1
+A lost library card can be replaced at the circulation desk for a fee of Rs 200. A police report is not needed, but the student must fill in the duplicate card form.
+
+========== STEP 4: EMBED ==========
+Model: sentence-transformers/all-MiniLM-L6-v2 (SBERT)
+Embedding dimension: 384
+Vectors created: 16
+Time taken: 0.04 s
+
+========== STEP 5: VECTOR STORE ==========
+Store: ChromaDB
+Collection / index name: library_handbook
+Vectors stored: 16
+Distance metric: cosine
+
+========== STEP 6: RETRIEVE (HYBRID SEARCH) ==========
+Question: Can I print my assignment in colour at the library, and what will it cost me?
+Rank | Chunk id | Page | Dense rank | BM25 rank | RRF score
+1    | p2_c06   | 2    | 1          | 1         | 0.0328   
+2    | p4_c11   | 4    | 2          | 2         | 0.0323   
+3    | p2_c04   | 2    | 3          | 4         | 0.0315   
+
+========== STEP 7: ANSWERS ==========
+Q1: My library card is missing. What do I need to do to get a new one?
+A: A lost library card can be replaced at the circulation desk for a fee of Rs 200. [page 1] Note: Library cards are not transferable. [page 1]
+Sources: p1_c01, p1_c02, p1_c00
+Refused: NO (top score 0.56, threshold 0.35)
+----------
+Q2: I returned a book after the due date. How much fine will I have to pay?
+A: A book that has been reserved must be returned on the due date. [page 2] The total fine for a book never goes above the cost of the book. [page 2]
+Sources: p2_c04, p4_c11, p4_c15
+Refused: NO (top score 0.68, threshold 0.35)
+----------
+Q3 (out of scope): What is the hostel mess fee for this semester?
+A: Each student may print 100 pages free of cost every semester at the library print station. [page 2] Every student is issued a library card at the time of admission. [page 1]
+Sources: p2_c06, p2_c04, p1_c00
+Refused: NO (top score 0.38, threshold 0.35)
+----------
+
+========== STEP 8: EVALUATION (K = 3) ==========
+Pipeline: Naive RAG
+ID  | Hit@3 | RR   | Correctness | Faithfulness | Refused
+Q1  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q2  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q3  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q4  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q5  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q6  | 1     | 1.00 | 0.50        | 1.00         | no     
+Q7  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q8  | 1     | 1.00 | 0.50        | 1.00         | no     
+Q9  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q10 | 1     | 1.00 | 1.00        | 1.00         | no     
+Q11 | 1     | 1.00 | 1.00        | 1.00         | no     
+Q12 | 1     | 1.00 | 1.00        | 1.00         | no     
+X1  | -     | -    | -           | -            | yes    
+X2  | -     | -    | -           | -            | yes    
+X3  | -     | -    | -           | -            | yes    
+X4  | -     | -    | -           | -            | no     
+
+Pipeline: Required (Hybrid)
+ID  | Hit@3 | RR   | Correctness | Faithfulness | Refused
+Q1  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q2  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q3  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q4  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q5  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q6  | 1     | 1.00 | 0.50        | 1.00         | no     
+Q7  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q8  | 1     | 1.00 | 0.50        | 1.00         | no     
+Q9  | 1     | 1.00 | 1.00        | 1.00         | no     
+Q10 | 1     | 1.00 | 1.00        | 1.00         | no     
+Q11 | 1     | 1.00 | 1.00        | 1.00         | no     
+Q12 | 1     | 1.00 | 1.00        | 1.00         | no     
+X1  | -     | -    | -           | -            | yes    
+X2  | -     | -    | -           | -            | yes    
+X3  | -     | -    | -           | -            | yes    
+X4  | -     | -    | -           | -            | no     
+
+---------- SUMMARY ----------
+Pipeline          | Hit@3 | MRR  | Correctness | Faithfulness | Refusal rate 
+Naive RAG         | 1.00  | 1.00 | 0.92        | 1.00         | 0.75 (3 of 4)
+Required (Hybrid) | 1.00  | 1.00 | 0.92        | 1.00         | 0.75 (3 of 4)
+Wrongly refused in-scope questions: Naive 0 | Required 0
+Average time per question: Naive 0.02 s | Required 0.02 s
+Saved per-question results to results.csv
+
+========== RUN COMPLETE: 5.4 s ==========
